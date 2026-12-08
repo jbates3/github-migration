@@ -13,6 +13,7 @@ It is best to do this process when nobody is currently working. All in-progress 
     - This is **optional** but if you want this functionality, you will need to create an S3 bucket and configure it in the `config.js` and `s3Config.js` files created during `initialization` (see steps below)
     - Alternatively, configure `imageRepo` in `config.js` to commit the images to a github repo on the target and link to them there. `imageRepo` takes priority over `s3Bucket`
     - Only images hosted on the source github are copied (downloaded with the source token). Badges and other external images keep their links. Images that fail to download, or that return a non-image such as a login page, are logged and keep their old links
+    - Attachments of private repos (`/user-attachments/assets/...`) only load in a logged-in browser, so they are downloaded through a short-lived signed link from the markdown API (one extra API call per attachment)
 
 **Migration Steps:**
 1. Clone this repository
@@ -48,6 +49,17 @@ It is best to do this process when nobody is currently working. All in-progress 
 1. `npm run deleteBranches`. This will clean up the base, head and merge branches created by the migration process. Open PRs are created on their real branches when those exist, so their temporary branches are deleted too
 1. `npm run createReleases`. This will create all the releases downloaded from the source repository.
 1. If everything went well, you can celebrate! :tada:
+
+## Running all steps with `npm run migrate`
+
+After `npm install`, `npm run initialize` and filling in `config.js`, `npm run migrate` runs the migration steps above in order:
+access checks, clone (`git clone --mirror` over SSH), `fetch`, `rewriteRefs`, a size check, push (`git push --mirror` over SSH), `createBranches`, `createIssues`, `createComments`, `updateIssues`, `deleteBranches` and `createReleases`.
+
+- Each finished step is recorded in `<repo>/migrate-progress.json`. If a step fails, `migrate` stops and says why and what to do. Fix the cause and run `npm run migrate` again: it continues at the failed step (and within `createIssues`, `createComments`, `updateIssues` and `deleteBranches`, at the last item done)
+- All output is also appended to `<repo>/migrate.log`
+- Before creating issues it checks that the target has no issues or PRs, so issue numbers match the source
+- It does not run BFG. If the repo is over 1 GB it stops at the size check; rewrite history as described above (including `npm run rewrite`), then continue with `npm run migrate -- --size-ok`
+- To start a migration over, delete the `<repo>` folder (and `<repo>.git` to clone again)
 
 ## Double Migration
 
