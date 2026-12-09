@@ -3,6 +3,10 @@
 *.jar
 *.log
 
+*.swp
+*.orig
+*~
+
 node_modules
 *.json
 *.bfg-report
